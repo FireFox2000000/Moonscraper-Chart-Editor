@@ -698,7 +698,13 @@ public class ChartEditor : UnitySingleton<ChartEditor>
         if (currentSong != null && !isSaving)
         {
             Debug.Log("Saving to file- " + System.IO.Path.GetFullPath(filename));
+            bool firstSave = lastLoadedFile == string.Empty;
             lastLoadedFile = System.IO.Path.GetFullPath(filename);
+
+            // Before the overrides are recorded, so only the audio the user loaded is recorded
+            if (firstSave)
+                LoadCloneHeroAudio(System.IO.Path.GetDirectoryName(lastLoadedFile));
+
             RecordAudioOverrides();
 
             _saveTask = SaveCurrentSongAsync(filename, exportOptions);
@@ -894,6 +900,19 @@ public class ChartEditor : UnitySingleton<ChartEditor>
             errorManager.QueueErrorMessage("Some of this chart's audio was only found through file names saved in the chart. Clone Hero and YARG ignore those names and only find audio by its file name in the chart's folder." + Globals.LINE_ENDING
                 + "Moonscraper will remember these files on this computer, but no longer saves their names into the chart." + Globals.LINE_ENDING
                 + "To play this song in those games, give these files the following names in the chart's folder:" + Globals.LINE_ENDING + renameList.ToString());
+        }
+    }
+
+    /// <summary>
+    /// A new chart's first save loads the files Clone Hero would find in the chart's directory for the audio instruments the user left empty,
+    /// as opening the chart would, so the song plays at once. Audio the user loaded stays as it is.
+    /// </summary>
+    void LoadCloneHeroAudio(string directory)
+    {
+        foreach (var audioFile in CloneHeroAudioFiles.FindAudioFiles(directory))
+        {
+            if (currentSong.GetAudioLocation(audioFile.Key) == string.Empty && currentSongAudio.LoadAudio(audioFile.Value, audioFile.Key))
+                currentSong.SetAudioLocation(audioFile.Key, audioFile.Value);
         }
     }
 
