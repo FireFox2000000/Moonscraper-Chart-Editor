@@ -468,7 +468,7 @@ public class GroupSelectPanelController : MonoBehaviour
             uint startTick = startTickMaybe.Value;
             uint endTick = endTickMaybe.Value;
             uint tickDiff = endTick - startTick;
-            double offsetPerNote = tickDiff / (double)(totalNotes - 1);
+            int totalGaps = Mathf.Max(totalNotes - 1, 1);   // Avoid dividing by 0 when all the notes are on 1 tick
 
             int index = -1;
             uint lastTickAdded = uint.MaxValue;
@@ -482,8 +482,8 @@ public class GroupSelectPanelController : MonoBehaviour
                         ++index;
                     }
 
-                    // The last note stays on the last tick; rounding its offset down could leave it a tick early
-                    uint newTick = index == totalNotes - 1 ? endTick : startTick + (uint)(offsetPerNote * index);
+                    // Round to the nearest tick, and ties to the even offset. Multiplying before dividing keeps ties exact.
+                    uint newTick = startTick + (uint)System.Math.Round((double)tickDiff * index / totalGaps);
                     Note newNote = chartObject.CloneAs<Note>();
                     newNote.tick = newTick;
 
