@@ -66,6 +66,7 @@ public class ChartEditor : UnitySingleton<ChartEditor>
     public SongObjectPoolManager songObjectPoolManager { get { return _songObjectPoolManager; } }
 
     string lastLoadedFile = string.Empty;
+    HashSet<string> warnedTrackEvents = new HashSet<string>();     // Track events with spaces that saves of the open chart have already warned about
     public WindowHandleManager windowHandleManager { get; private set; }
     [HideInInspector]
     public ErrorManager errorManager { get; private set; }
@@ -889,6 +890,9 @@ public class ChartEditor : UnitySingleton<ChartEditor>
 
     void LoadSong(Song song, bool awake = false)
     {
+        // A new set instead of clearing it, as the previous song's save may still hold the old one
+        warnedTrackEvents = new HashSet<string>();
+
         if (lastLoadedFile != string.Empty)
             isDirty = false;
 
@@ -969,7 +973,8 @@ public class ChartEditor : UnitySingleton<ChartEditor>
         if (!isSaving)
         {
             Song songCopy = new Song(currentSong);
-            return Task.Run(() => SaveSong(songCopy, filepath, exportOptions));
+            HashSet<string> songWarnedTrackEvents = warnedTrackEvents;
+            return Task.Run(() => SaveSong(songCopy, filepath, exportOptions, songWarnedTrackEvents));
         }
 #endif
         return Task.CompletedTask;
@@ -980,12 +985,12 @@ public class ChartEditor : UnitySingleton<ChartEditor>
     /// </summary>
     /// <param name="filepath">The path and filename to save to.</param>
     /// <param name="forced">Will the notes from each chart have their flag properties saved into the file?</param>
-    void SaveSong(Song song, string filepath, ExportOptions exportOptions)
+    void SaveSong(Song song, string filepath, ExportOptions exportOptions, HashSet<string> songWarnedTrackEvents)
     {
         try
         {
             ChartWriter.ErrorReport errorReport;
-            new ChartWriter(filepath).Write(song, exportOptions, out errorReport);
+            new ChartWriter(filepath).Write(song, exportOptions, out errorReport, songWarnedTrackEvents);
 
             Debug.Log("Save complete!");
 
