@@ -463,12 +463,12 @@ public class GroupSelectPanelController : MonoBehaviour
             }
         }
 
-        if (startTickMaybe.HasValue && endTickMaybe.HasValue)
+        if (startTickMaybe.HasValue && endTickMaybe.HasValue && totalNotes > 1)
         {
             uint startTick = startTickMaybe.Value;
             uint endTick = endTickMaybe.Value;
             uint tickDiff = endTick - startTick;
-            int totalGaps = Mathf.Max(totalNotes - 1, 1);   // Avoid dividing by 0 when all the notes are on 1 tick
+            double offsetPerNote = tickDiff / (double)(totalNotes - 1);
 
             int index = -1;
             uint lastTickAdded = uint.MaxValue;
@@ -482,8 +482,7 @@ public class GroupSelectPanelController : MonoBehaviour
                         ++index;
                     }
 
-                    // Round to the nearest tick, and ties to the even offset. Multiplying before dividing keeps ties exact.
-                    uint newTick = startTick + (uint)System.Math.Round((double)tickDiff * index / totalGaps);
+                    uint newTick = startTick + (uint)System.Math.Round(offsetPerNote * index);
                     Note newNote = chartObject.CloneAs<Note>();
                     newNote.tick = newTick;
 
